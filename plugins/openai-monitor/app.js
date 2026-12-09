@@ -22,12 +22,9 @@
   };
 
   const KEY_SOURCE_LABEL = {
-    env: "主机环境变量（隔离）",
-    file: "主机密钥文件 secrets.json",
+    config_secret: "面板加密字段 (secret)",
     none: "无鉴权（本地网关）",
-    rejected_inline: "已拦截明文 api_key",
-    invalid_env: "环境变量名未通过白名单",
-    invalid_ref: "密钥引用名非法",
+    masked_placeholder: "脱敏占位符（需重新填写）",
     missing: "未配置密钥",
   };
 
@@ -384,7 +381,8 @@
           {
             name: "OpenAI Official",
             base_url: "https://api.openai.com/v1",
-            api_key_env: "OPENAI_API_KEY",
+            auth_type: "bearer",
+            api_key: "sk-...",
             probe_mode: "chat",
             model: "gpt-4o-mini",
             stream: true,
@@ -406,8 +404,12 @@
       2,
     );
 
-    const systemdSnippet =
-      "# sudo systemctl edit acagent\n[Service]\nEnvironmentFile=/etc/acagent/openai-monitor.env\n\n# /etc/acagent/openai-monitor.env (chmod 600)\nOPENAI_API_KEY=sk-...";
+    const uiSteps = [
+      "1. 在 ACAgent 面板打开「插件管理 → OpenAI 接口监控 → 配置」。",
+      "2. 在表单中点击「添加监控端点」，填写名称、Base URL 与 API Key（无需配置主机环境变量或 secrets.json）。",
+      "3. 选择要执行探测的主机并保存；主机信任插件后自动开始定时探测。",
+      "4. 已保存的 API Key 在面板中以 ******** 脱敏显示；修改其他字段时保持脱敏占位符不变即可保留原密钥。",
+    ].join("\n");
 
     function copyText(text, btn) {
       if (!navigator.clipboard) return;
@@ -420,10 +422,8 @@
       });
     }
 
-    const btnCopyCfg = h("button", { type: "button", class: "ac-btn" }, "复制示例配置");
+    const btnCopyCfg = h("button", { type: "button", class: "ac-btn" }, "复制 JSON 示例");
     btnCopyCfg.addEventListener("click", () => copyText(sampleConfig, btnCopyCfg));
-    const btnCopySys = h("button", { type: "button", class: "ac-btn" }, "复制环境变量配置");
-    btnCopySys.addEventListener("click", () => copyText(systemdSnippet, btnCopySys));
 
     return h(
       "div",
@@ -431,11 +431,11 @@
       h(
         "div",
         { class: "om-code-head" },
-        h("h2", { class: "ac-card-title", style: { margin: 0 } }, "配置与安全隔离说明"),
+        h("h2", { class: "ac-card-title", style: { margin: 0 } }, "配置与安全说明"),
         h(
           "div",
           { class: "om-sec-badges" },
-          h("span", { class: "ac-badge ac-ok" }, "禁止配置明文 Key"),
+          h("span", { class: "ac-badge ac-ok" }, "面板 Secret 隔离"),
           h("span", { class: "ac-badge ac-ok" }, "DNS Pinning 防 SSRF"),
           h("span", { class: "ac-badge ac-ok" }, "禁止 3xx 重定向"),
           h("span", { class: "ac-badge ac-ok" }, "错误自动脱敏"),
@@ -444,7 +444,7 @@
       h(
         "div",
         { class: "ac-note" },
-        "由于面板中的插件配置对有权限查看插件页面的用户可见，本插件拒绝在插件配置中填写明文 api_key。请通过主机环境变量（白名单前缀 OPENAI_ / ACAGENT_OPENAI_ / LLM_API_ / AI_API_）或 $ACAGENT_PLUGIN_DATA/secrets.json（chmod 600）提供密钥。",
+        "本插件通过 config_schema 将 api_key 声明为 secret 字段：ACAgent 面板保存后在 API 与界面自动脱敏，并在下发插件页面（acagent:data）前剔除密钥，仅将真实值通过 ACAGENT_PLUGIN_CONFIG 下发给受信任的 Agent 执行探测。",
       ),
       h(
         "div",
@@ -452,14 +452,14 @@
         h(
           "div",
           null,
-          h("div", { class: "om-code-head" }, h("span", { class: "ac-stat-label" }, "面板「插件配置」JSON 示例"), btnCopyCfg),
-          h("pre", { class: "om-code" }, sampleConfig),
+          h("div", { class: "om-code-head" }, h("span", { class: "ac-stat-label" }, "面板表单配置步骤")),
+          h("pre", { class: "om-code" }, uiSteps),
         ),
         h(
           "div",
           null,
-          h("div", { class: "om-code-head" }, h("span", { class: "ac-stat-label" }, "主机侧安全注入密钥（systemd）"), btnCopySys),
-          h("pre", { class: "om-code" }, systemdSnippet),
+          h("div", { class: "om-code-head" }, h("span", { class: "ac-stat-label" }, "高级模式 JSON 参考"), btnCopyCfg),
+          h("pre", { class: "om-code" }, sampleConfig),
         ),
       ),
     );

@@ -1,8 +1,8 @@
 {
   "name": "openai-monitor",
   "title": "OpenAI 接口监控",
-  "version": "1.0.0",
-  "description": "监控 OpenAI 及兼容接口的可用性、模型目录、延迟（TTFT / 吞吐）、速率配额与 TLS 证书状态，内置 SSRF 防护与安全密钥隔离。",
+  "version": "1.1.0",
+  "description": "监控 OpenAI 及兼容接口的可用性、模型目录、延迟（TTFT / 吞吐）、速率配额与 TLS 证书状态，支持面板加密表单配置、SSRF 防护与错误自动脱敏。",
   "author": "AxT-Team",
   "homepage": "https://github.com/AxT-Team/acagent-plugins-store/tree/main/plugins/openai-monitor",
   "mode": "interval",
@@ -12,5 +12,276 @@
     "windows": ["python", "monitor.py"],
     "*": ["python3", "monitor.py"]
   },
-  "page": "page.html"
+  "page": "page.html",
+  "config_schema": {
+    "fields": [
+      {
+        "key": "endpoints",
+        "type": "list",
+        "label": {
+          "zh-CN": "监控端点",
+          "en-US": "Endpoints"
+        },
+        "help": {
+          "zh-CN": "配置一个或多个 OpenAI 或兼容接口（DeepSeek、OpenRouter、Azure、OneAPI、vLLM、Ollama 等）。",
+          "en-US": "Configure one or more OpenAI or OpenAI-compatible API endpoints."
+        },
+        "required": true,
+        "max_items": 20,
+        "fields": [
+          {
+            "key": "name",
+            "type": "string",
+            "label": {
+              "zh-CN": "端点名称",
+              "en-US": "Name"
+            },
+            "placeholder": {
+              "zh-CN": "例如：OpenAI 官方",
+              "en-US": "e.g. OpenAI Official"
+            },
+            "required": true
+          },
+          {
+            "key": "base_url",
+            "type": "string",
+            "label": {
+              "zh-CN": "接口地址 (Base URL)",
+              "en-US": "Base URL"
+            },
+            "placeholder": {
+              "zh-CN": "https://api.openai.com/v1",
+              "en-US": "https://api.openai.com/v1"
+            },
+            "default": "https://api.openai.com/v1",
+            "required": true
+          },
+          {
+            "key": "auth_type",
+            "type": "select",
+            "label": {
+              "zh-CN": "鉴权方式",
+              "en-US": "Auth Type"
+            },
+            "default": "bearer",
+            "options": [
+              {
+                "value": "bearer",
+                "label": {
+                  "zh-CN": "Bearer Token (Authorization)",
+                  "en-US": "Bearer Token (Authorization)"
+                }
+              },
+              {
+                "value": "api-key",
+                "label": {
+                  "zh-CN": "API Key 请求头 (Azure api-key)",
+                  "en-US": "API Key Header (Azure api-key)"
+                }
+              },
+              {
+                "value": "none",
+                "label": {
+                  "zh-CN": "无鉴权（本地网关）",
+                  "en-US": "None (local gateway)"
+                }
+              }
+            ]
+          },
+          {
+            "key": "api_key",
+            "type": "secret",
+            "label": {
+              "zh-CN": "API Key",
+              "en-US": "API Key"
+            },
+            "placeholder": {
+              "zh-CN": "sk-...",
+              "en-US": "sk-..."
+            },
+            "help": {
+              "zh-CN": "保存后在面板脱敏隐藏，且不会下发给插件前端页面，仅下发给受信任的 Agent 执行探测。",
+              "en-US": "Masked in the panel after saving and stripped from plugin pages; dispatched only to trusted agents."
+            }
+          },
+          {
+            "key": "probe_mode",
+            "type": "select",
+            "label": {
+              "zh-CN": "探测模式",
+              "en-US": "Probe Mode"
+            },
+            "default": "models",
+            "options": [
+              {
+                "value": "models",
+                "label": {
+                  "zh-CN": "仅列出模型（零 Token 消耗）",
+                  "en-US": "List models only (zero token cost)"
+                }
+              },
+              {
+                "value": "chat",
+                "label": {
+                  "zh-CN": "模型列表 + 对话推理（测 TTFT）",
+                  "en-US": "Models + Chat inference (TTFT)"
+                }
+              },
+              {
+                "value": "chat_only",
+                "label": {
+                  "zh-CN": "仅对话推理",
+                  "en-US": "Chat inference only"
+                }
+              }
+            ]
+          },
+          {
+            "key": "model",
+            "type": "string",
+            "label": {
+              "zh-CN": "测试模型",
+              "en-US": "Test Model"
+            },
+            "placeholder": {
+              "zh-CN": "gpt-4o-mini",
+              "en-US": "gpt-4o-mini"
+            },
+            "help": {
+              "zh-CN": "探测模式为 chat 或 chat_only 时必填；支持 o1/o3/o4/gpt-5 自动使用 max_completion_tokens。",
+              "en-US": "Required when probe_mode is chat or chat_only; o1/o3/o4/gpt-5 automatically use max_completion_tokens."
+            }
+          },
+          {
+            "key": "stream",
+            "type": "boolean",
+            "label": {
+              "zh-CN": "流式推理（测首字耗时 TTFT）",
+              "en-US": "Streaming (measure TTFT)"
+            },
+            "default": true
+          },
+          {
+            "key": "max_tokens",
+            "type": "integer",
+            "label": {
+              "zh-CN": "最大生成 Token 数",
+              "en-US": "Max Tokens"
+            },
+            "min": 1,
+            "max": 64,
+            "default": 8
+          },
+          {
+            "key": "expected_models",
+            "type": "string_list",
+            "label": {
+              "zh-CN": "预期模型列表",
+              "en-US": "Expected Models"
+            },
+            "help": {
+              "zh-CN": "每行一个模型 ID；若 /models 返回中缺失任一模型则标记为降级。",
+              "en-US": "One model ID per line; endpoint is marked degraded if any is missing from /models."
+            }
+          },
+          {
+            "key": "organization",
+            "type": "string",
+            "label": {
+              "zh-CN": "Organization ID（可选）",
+              "en-US": "Organization ID (optional)"
+            },
+            "placeholder": {
+              "zh-CN": "org-...",
+              "en-US": "org-..."
+            }
+          },
+          {
+            "key": "project",
+            "type": "string",
+            "label": {
+              "zh-CN": "Project ID（可选）",
+              "en-US": "Project ID (optional)"
+            },
+            "placeholder": {
+              "zh-CN": "proj_...",
+              "en-US": "proj_..."
+            }
+          },
+          {
+            "key": "timeout_s",
+            "type": "integer",
+            "label": {
+              "zh-CN": "单次超时（秒）",
+              "en-US": "Timeout (seconds)"
+            },
+            "min": 2,
+            "max": 25,
+            "default": 12
+          },
+          {
+            "key": "latency_warn_ms",
+            "type": "integer",
+            "label": {
+              "zh-CN": "延迟降级阈值（ms）",
+              "en-US": "Latency Warn (ms)"
+            },
+            "min": 100,
+            "max": 60000,
+            "default": 3000
+          },
+          {
+            "key": "cert_warn_days",
+            "type": "integer",
+            "label": {
+              "zh-CN": "TLS 证书到期告警（天）",
+              "en-US": "TLS Cert Warn (days)"
+            },
+            "min": 1,
+            "max": 365,
+            "default": 14
+          },
+          {
+            "key": "allow_private_endpoints",
+            "type": "boolean",
+            "label": {
+              "zh-CN": "允许内网/本机端点",
+              "en-US": "Allow Private Endpoints"
+            },
+            "help": {
+              "zh-CN": "监控本机或内网自建网关（Ollama/vLLM/OneAPI）时开启；云元数据 169.254.0.0/16 始终禁止。",
+              "en-US": "Enable for self-hosted LAN/localhost gateways; cloud metadata 169.254.0.0/16 is always blocked."
+            },
+            "default": false
+          },
+          {
+            "key": "allow_insecure_http",
+            "type": "boolean",
+            "label": {
+              "zh-CN": "允许明文 HTTP",
+              "en-US": "Allow Plaintext HTTP"
+            },
+            "help": {
+              "zh-CN": "仅在监控本机非 TLS 网关时开启。",
+              "en-US": "Only enable for local non-TLS gateways."
+            },
+            "default": false
+          },
+          {
+            "key": "verify_tls",
+            "type": "boolean",
+            "label": {
+              "zh-CN": "校验证书 (Verify TLS)",
+              "en-US": "Verify TLS Certificate"
+            },
+            "help": {
+              "zh-CN": "仅内网端点允许关闭；公网端点始终强制校验 TLS 证书。",
+              "en-US": "Can only be disabled for private endpoints; public endpoints always verify TLS."
+            },
+            "default": true
+          }
+        ]
+      }
+    ]
+  }
 }

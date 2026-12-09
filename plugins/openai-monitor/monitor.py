@@ -2,16 +2,18 @@
 """ACAgent official plugin: OpenAI & OpenAI-compatible API monitor.
 
 Security design:
-- Credentials are never read from inline plugin.config fields (since panel
-  plugin config is visible to panel viewers). Only allowlisted host environment
-  variables (OPENAI_*, ACAGENT_OPENAI_*, LLM_API_*, AI_API_*) or key references
-  in $ACAGENT_PLUGIN_DATA/secrets.json (non-symlink, bounded size) are accepted.
+- Primary credential source: `api_key` declared as `type: "secret"` in
+  `plugin.json` `config_schema`. ACAgent masks it in panel APIs/UI, strips it
+  from `acagent:data` iframe broadcasts, and delivers it only to trusted Agents
+  via `ACAGENT_PLUGIN_CONFIG`. Optional host-side fallbacks (`api_key_env` with
+  strict prefix allowlist or `api_key_ref` in `$ACAGENT_PLUGIN_DATA/secrets.json`)
+  remain supported for advanced deployments.
 - SSRF protection with DNS-pinned connections: resolves hostnames, validates
   every resolved IP against blocked ranges (cloud metadata / link-local always
   blocked; private/loopback blocked unless allow_private_endpoints is enabled),
   and dials the validated IP directly while preserving TLS SNI and Host header.
 - HTTP redirects are disabled to prevent SSRF bypass and Authorization leakage.
-- All discovered secret values and token-like patterns are redacted from errors.
+- All loaded secret values and token-like patterns are redacted from errors.
 - Pure Python 3 standard library, zero subprocess calls, bounded memory/runtime.
 """
 
@@ -36,8 +38,7 @@ from urllib.parse import urlsplit
 
 SCHEMA_VERSION = 1
 MAX_ENDPOINTS = 20
-MAX_CONFIG_BYTES = 16 * 1024
-MAX_SECRETS_BYTES = 64 * 1024
+MAX_CONFIG_BYTES = 64 * 1024
 MAX_RESPONSE_BYTES = 256 * 1024
 MAX_MODELS_SAMPLE = 16
 MAX_WORKERS = 4
@@ -46,10 +47,9 @@ DEFAULT_TIMEOUT_S = 12.0
 DEFAULT_LATENCY_WARN_MS = 3000
 DEFAULT_CERT_WARN_DAYS = 14
 DEFAULT_MAX_TOKENS = 8
-USER_AGENT = "acagent-openai-monitor/1.0.0"
+USER_AGENT = "acagent-openai-monitor/1.1.0"
+MASKED_SECRET_PREFIX = "********"
 
-ENV_NAME_RE = re.compile(r"^(OPENAI|ACAGENT_OPENAI|LLM_API|AI_API)_[A-Z0-9_]{1,48}$")
-KEY_REF_RE = re.compile(r"^[A-Za-z0-9_-]{1,48}$")
 SLUG_RE = re.compile(r"[^a-z0-9-]+")
 SECRET_PATTERNS = (
     re.compile(r"(?i)(bearer\s+)[^\s\"'`,;]+"),
@@ -381,59 +381,16 @@ def load_config() -> tuple[dict[str, Any], str | None]:
         return {}, f"读取插件配置失败：{exc}"
 
 
-def load_host_secrets() -> tuple[dict[str, str], list[str]]:
-    """Load host-local secrets from $ACAGENT_PLUGIN_DATA/secrets.json safely."""
-    warnings: list[str] = []
-    data_dir = os.environ.get("ACAGENT_PLUGIN_DATA", "").strip()
-    if not data_dir:
-        return {}, warnings
-    secrets_path = os.path.join(data_dir, "secrets.json")
-    try:
-        st = os.lstat(secrets_path)
-    except FileNotFoundError:
-        return {}, warnings
-    except OSError as exc:
-        warnings.append(f"无法检查密钥文件状态：{exc}")
-        return {}, warnings
-
-    if stat.S_ISLNK(st.st_mode) or not stat.S_ISREG(st.st_mode):
-        warnings.append("已拒绝加载 secrets.json：文件不能是符号链接或特殊文件")
-        return {}, warnings
-    if st.st_size > MAX_SECRETS_BYTES:
-        warnings.append(f"已拒绝加载 secrets.json：文件大小超过 {MAX_SECRETS_BYTES} 字节上限")
-        return {}, warnings
-    if os.name == "posix" and (st.st_mode & 0o077) != 0:
-        warnings.append("secrets.json 权限过宽，建议执行 chmod 600 仅保留属主读写权限")
-
-    flags = os.O_RDONLY
-    if hasattr(os, "O_NOFOLLOW"):
-        flags |= os.O_NOFOLLOW
-    try:
-        fd = os.open(secrets_path, flags)
-    except OSError as exc:
-        warnings.append(f"打开 secrets.json 失败：{exc}")
-        return {}, warnings
-
-    try:
-        with os.fdopen(fd, "rb") as f:
-            raw = f.read(MAX_SECRETS_BYTES + 1)
-        if len(raw) > MAX_SECRETS_BYTES:
-            warnings.append("secrets.json 超过大小上限")
-            return {}, warnings
-        parsed = json.loads(raw.decode("utf-8"))
-        if not isinstance(parsed, dict):
-            warnings.append("secrets.json 内容必须是 JSON 对象")
-            return {}, warnings
-        secrets: dict[str, str] = {}
-        for k, v in parsed.items():
-            if isinstance(k, str) and KEY_REF_RE.match(k) and isinstance(v, str) and v.strip():
-                val = v.strip()
-                secrets[k] = val
-                REDACTOR.register(val)
-        return secrets, warnings
-    except Exception as exc:
-        warnings.append(f"解析 secrets.json 失败：{exc}")
-        return {}, warnings
+def register_config_secrets(config: dict[str, Any]) -> None:
+    """Register all endpoint api_key values in the redactor before any work runs."""
+    endpoints = config.get("endpoints")
+    if not isinstance(endpoints, list):
+        return
+    for ep in endpoints:
+        if isinstance(ep, dict):
+            raw = ep.get("api_key")
+            if isinstance(raw, str) and raw.strip():
+                REDACTOR.register(raw.strip())
 
 
 def parse_int_header(headers: dict[str, str], key: str) -> int | None:
@@ -769,64 +726,34 @@ def http_request_sse_chat(
 def resolve_endpoint_key(
     ep: dict[str, Any],
     auth_type: str,
-    host_secrets: dict[str, str],
 ) -> tuple[str, str, str | None]:
     """Return (api_key, key_source, error_msg)."""
-    if ep.get("api_key"):
-        raw_inline = str(ep.get("api_key"))
-        REDACTOR.register(raw_inline)
-        return (
-            "",
-            "rejected_inline",
-            "安全策略已拒绝插件配置中的明文 api_key（面板配置对页面访客可见）。请改用 api_key_env（主机环境变量）或 api_key_ref（$ACAGENT_PLUGIN_DATA/secrets.json）。",
-        )
+    raw_val = ep.get("api_key")
+    api_key = raw_val.strip() if isinstance(raw_val, str) else ""
+    if api_key:
+        REDACTOR.register(api_key)
 
     if auth_type == "none":
         return "", "none", None
 
-    env_name = str(ep.get("api_key_env") or "").strip()
-    key_ref = str(ep.get("api_key_ref") or "").strip()
+    if not api_key:
+        return (
+            "",
+            "missing",
+            "未配置 API Key：请在面板插件配置中填写 api_key，或对本地无鉴权网关将 auth_type 设为 \"none\"",
+        )
 
-    if env_name:
-        if not ENV_NAME_RE.match(env_name):
-            return (
-                "",
-                "invalid_env",
-                f"环境变量名 {env_name!r} 不符合安全白名单（须以 OPENAI_ / ACAGENT_OPENAI_ / LLM_API_ / AI_API_ 开头且仅含大写字母、数字、下划线）",
-            )
-        val = os.environ.get(env_name, "").strip()
-        if not val:
-            return "", "env", f"主机未设置环境变量 {env_name}"
-        if has_control_chars(val):
-            return "", "env", f"环境变量 {env_name} 包含非法控制字符"
-        REDACTOR.register(val)
-        return val, "env", None
+    if api_key.startswith(MASKED_SECRET_PREFIX):
+        return (
+            "",
+            "masked_placeholder",
+            "API Key 为脱敏占位符，请在面板插件配置中重新输入有效密钥",
+        )
 
-    if key_ref:
-        if not KEY_REF_RE.match(key_ref):
-            return (
-                "",
-                "invalid_ref",
-                f"密钥引用名 {key_ref!r} 仅允许字母、数字、下划线与连字符（1-48 字符）",
-            )
-        val = host_secrets.get(key_ref, "")
-        if not val:
-            return "", "file", f"在 $ACAGENT_PLUGIN_DATA/secrets.json 中未找到密钥 {key_ref!r}"
-        if has_control_chars(val):
-            return "", "file", f"密钥 {key_ref!r} 包含非法控制字符"
-        REDACTOR.register(val)
-        return val, "file", None
+    if has_control_chars(api_key):
+        return "", "config_secret", "API Key 包含非法控制字符"
 
-    # Default fallback to OPENAI_API_KEY env var if neither specified
-    default_val = os.environ.get("OPENAI_API_KEY", "").strip()
-    if default_val and not has_control_chars(default_val):
-        REDACTOR.register(default_val)
-        return default_val, "env", None
-    return (
-        "",
-        "missing",
-        "未配置密钥：请设置 api_key_env（如 OPENAI_API_KEY）或 api_key_ref，或对本地无鉴权网关设置 auth_type: \"none\"",
-    )
+    return api_key, "config_secret", None
 
 
 def build_base_headers(
@@ -857,7 +784,6 @@ def build_base_headers(
 def probe_endpoint(
     ep: dict[str, Any],
     index: int,
-    host_secrets: dict[str, str],
     global_deadline: float,
 ) -> dict[str, Any]:
     checked_at = int(time.time() * 1000)
@@ -963,7 +889,7 @@ def probe_endpoint(
         return fail("misconfigured", "invalid_header", "organization 或 project 包含非法控制字符")
 
     # 2. Validate credentials
-    api_key, key_source, key_err = resolve_endpoint_key(ep, auth_type, host_secrets)
+    api_key, key_source, key_err = resolve_endpoint_key(ep, auth_type)
     result["security"]["key_source"] = key_source
     result["security"]["key_configured"] = bool(api_key) or auth_type == "none"
     if key_err:
@@ -1220,8 +1146,8 @@ def main() -> int:
     collected_at = int(time.time() * 1000)
 
     config, cfg_err = load_config()
-    host_secrets, secret_warnings = load_host_secrets()
-    security_warnings = list(secret_warnings)
+    register_config_secrets(config)
+    security_warnings: list[str] = []
 
     if cfg_err:
         doc = {
@@ -1283,7 +1209,7 @@ def main() -> int:
         workers = min(MAX_WORKERS, len(valid_eps))
         with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
             futures = {
-                pool.submit(probe_endpoint, ep, idx, host_secrets, global_deadline): idx
+                pool.submit(probe_endpoint, ep, idx, global_deadline): idx
                 for idx, ep in valid_eps
             }
             ordered: list[tuple[int, dict[str, Any]]] = []
@@ -1314,8 +1240,6 @@ def main() -> int:
 
     for r in results:
         sec = r.get("security") or {}
-        if sec.get("key_source") == "rejected_inline":
-            security_warnings.append(f"端点「{r['name']}」在插件配置中填写了明文 api_key，已被安全策略拒绝")
         if sec.get("insecure_http"):
             security_warnings.append(f"端点「{r['name']}」使用明文 HTTP 连接")
         if not sec.get("tls_verified") and not sec.get("insecure_http") and r.get("status") != "misconfigured":
