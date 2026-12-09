@@ -20,6 +20,7 @@ from pluginlib import (
     sha256_hex,
     validate_index_entry,
     validate_zip_bytes,
+    verify_official_signature,
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -61,7 +62,7 @@ def validate_package_against_entry(entry: dict[str, object], pkg_bytes: bytes, l
     return errs
 
 
-def validate(verify_remote: bool = False) -> list[str]:
+def validate(verify_remote: bool = False, require_signatures: bool = False) -> list[str]:
     errors: list[str] = []
 
     if not INDEX_FILE.is_file():
@@ -89,29 +90,32 @@ def validate(verify_remote: bool = False) -> list[str]:
         except Exception as exc:
             errors.append(f"index.json[{idx}]: {exc}")
             continue
-        name = entry["name"]
+        name = str(entry["name"])
         if name in index_by_name:
             errors.append(f"index.json: duplicate plugin name {name!r}")
             continue
         index_by_name[name] = entry
 
-        parsed = urlparse(entry["url"])
+        parsed = urlparse(str(entry["url"]))
         if not parsed.scheme:
-            if not is_local_path(entry["url"]):
+            if not is_local_path(str(entry["url"])):
                 errors.append(f"index.json[{name}]: unsafe relative url {entry['url']!r}")
                 continue
-            pkg_path = REPO_ROOT / entry["url"]
+            pkg_path = REPO_ROOT / str(entry["url"])
             if not pkg_path.is_file():
                 errors.append(f"index.json[{name}]: missing package file {entry['url']}")
                 continue
             errors.extend(validate_package_against_entry(entry, pkg_path.read_bytes(), "index.json"))
-        elif verify_remote:
-            try:
-                remote_bytes = fetch_remote_zip(entry["url"])
-            except Exception as exc:
-                errors.append(f"index.json[{name}]: failed to fetch {entry['url']}: {exc}")
-                continue
-            errors.extend(validate_package_against_entry(entry, remote_bytes, "remote"))
+        else:
+            if "signature" in entry:
+                errors.append(f"index.json[{name}]: external plugin cannot carry an official signature")
+            if verify_remote:
+                try:
+                    remote_bytes = fetch_remote_zip(str(entry["url"]))
+                except Exception as exc:
+                    errors.append(f"index.json[{name}]: failed to fetch {entry['url']}: {exc}")
+                    continue
+                errors.extend(validate_package_against_entry(entry, remote_bytes, "remote"))
 
     # Verify in-repo official plugins reproduce the exact committed packages and index entries.
     expected_entries: dict[str, dict[str, object]] = {}
@@ -129,7 +133,8 @@ def validate(verify_remote: bool = False) -> list[str]:
             name = manifest["name"]
             zip_rel = f"packages/{name}-{manifest['version']}.zip"
             expected_zips.add(zip_rel)
-            expected_entry = {
+            sha = sha256_hex(zip_bytes)
+            expected_entry: dict[str, object] = {
                 "name": name,
                 "title": manifest["title"],
                 "version": manifest["version"],
@@ -137,9 +142,27 @@ def validate(verify_remote: bool = False) -> list[str]:
                 "author": manifest["author"],
                 "homepage": manifest["homepage"],
                 "url": zip_rel,
-                "sha256": sha256_hex(zip_bytes),
+                "sha256": sha,
                 "size": len(zip_bytes),
             }
+
+            existing = index_by_name.get(name)
+            existing_sig = existing.get("signature") if existing else None
+            if isinstance(existing_sig, str):
+                verified = verify_official_signature(sha, existing_sig)
+                if verified is False:
+                    errors.append(
+                        f"index.json[{name}]: official signature does not verify against ACAgent official public key"
+                    )
+                elif verified is None and require_signatures:
+                    errors.append(
+                        "cryptography package is required to verify official signatures (--require-signatures)"
+                    )
+                else:
+                    expected_entry["signature"] = existing_sig
+            elif require_signatures:
+                errors.append(f"index.json[{name}]: official plugin is missing a signature")
+
             expected_entries[name] = expected_entry
 
             pkg_path = REPO_ROOT / zip_rel
@@ -183,8 +206,16 @@ def main() -> int:
         action="store_true",
         help="Download and verify external plugin URLs from registry/external.json",
     )
+    parser.add_argument(
+        "--require-signatures",
+        action="store_true",
+        help="Require every official plugin in index.json to carry a valid Ed25519 signature",
+    )
     args = parser.parse_args()
-    errors = validate(verify_remote=args.verify_remote)
+    errors = validate(
+        verify_remote=args.verify_remote,
+        require_signatures=args.require_signatures,
+    )
     if errors:
         for err in errors:
             print(f"error: {err}", file=sys.stderr)

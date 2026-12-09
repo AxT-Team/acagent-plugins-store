@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Build deterministic plugin packages in packages/ and regenerate index.json."""
+"""Build deterministic official plugin packages in packages/ and regenerate index.json."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from pluginlib import (
     build_plugin_zip_bytes,
     load_external_entries,
     sha256_hex,
+    sign_official,
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -23,8 +25,36 @@ EXTERNAL_REGISTRY = REPO_ROOT / "registry" / "external.json"
 INDEX_FILE = REPO_ROOT / "index.json"
 
 
-def build(prune: bool = True) -> int:
+def _existing_signatures() -> dict[tuple[str, str], str]:
+    """Return {(name, sha256): signature} from the current index.json if present."""
+    if not INDEX_FILE.is_file():
+        return {}
+    try:
+        doc = json.loads(INDEX_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    if not isinstance(doc, dict) or not isinstance(doc.get("plugins"), list):
+        return {}
+    sigs: dict[tuple[str, str], str] = {}
+    for item in doc["plugins"]:
+        if (
+            isinstance(item, dict)
+            and isinstance(item.get("name"), str)
+            and isinstance(item.get("sha256"), str)
+            and isinstance(item.get("signature"), str)
+            and item["signature"]
+        ):
+            sigs[(item["name"], item["sha256"])] = item["signature"]
+    return sigs
+
+
+def build(prune: bool = True, require_sign: bool = False) -> int:
     PACKAGES_DIR.mkdir(parents=True, exist_ok=True)
+
+    signing_key = os.environ.get("ACAGENT_SIGNING_KEY", "").strip()
+    if require_sign and not signing_key:
+        raise ValueError("ACAGENT_SIGNING_KEY environment variable is required with --sign")
+    existing_sigs = _existing_signatures()
 
     entries: list[dict[str, object]] = []
     seen_names: set[str] = set()
@@ -51,20 +81,27 @@ def build(prune: bool = True) -> int:
         generated_zips.add(zip_path)
 
         sha = sha256_hex(zip_bytes)
-        entries.append(
-            {
-                "name": name,
-                "title": manifest["title"],
-                "version": version,
-                "description": manifest["description"],
-                "author": manifest["author"],
-                "homepage": manifest["homepage"],
-                "url": f"packages/{zip_name}",
-                "sha256": sha,
-                "size": len(zip_bytes),
-            }
-        )
-        print(f"Built packages/{zip_name} ({len(zip_bytes)} bytes, sha256={sha[:12]}...)")
+        entry: dict[str, object] = {
+            "name": name,
+            "title": manifest["title"],
+            "version": version,
+            "description": manifest["description"],
+            "author": manifest["author"],
+            "homepage": manifest["homepage"],
+            "url": f"packages/{zip_name}",
+            "sha256": sha,
+            "size": len(zip_bytes),
+        }
+        sig_status = "unsigned"
+        if signing_key:
+            entry["signature"] = sign_official(sha, signing_key)
+            sig_status = "signed"
+        elif (name, sha) in existing_sigs:
+            entry["signature"] = existing_sigs[(name, sha)]
+            sig_status = "signed (preserved)"
+
+        entries.append(entry)
+        print(f"Built packages/{zip_name} ({len(zip_bytes)} bytes, sha256={sha[:12]}..., {sig_status})")
 
     if prune:
         for existing in sorted(PACKAGES_DIR.glob("*.zip")):
@@ -100,9 +137,14 @@ def main() -> int:
         action="store_true",
         help="Do not delete stale .zip files in packages/",
     )
+    parser.add_argument(
+        "--sign",
+        action="store_true",
+        help="Require ACAGENT_SIGNING_KEY and sign every official package in index.json",
+    )
     args = parser.parse_args()
     try:
-        return build(prune=not args.no_prune)
+        return build(prune=not args.no_prune, require_sign=args.sign)
     except Exception as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1

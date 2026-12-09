@@ -1,9 +1,12 @@
 PYTHON ?= python3
 
-.PHONY: build validate validate-remote check
+.PHONY: build sign validate validate-remote check
 
 build:
 	$(PYTHON) scripts/build.py
+
+sign:
+	$(PYTHON) scripts/build.py --sign
 
 validate:
 	$(PYTHON) scripts/validate.py

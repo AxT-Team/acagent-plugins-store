@@ -57,8 +57,11 @@
 | `timeout_s` | 选填，1～600（默认 `min(interval_s, 30)`） |
 | `command` | 与 `page` 至少填一个；按平台映射为非空 `argv` 字符串数组 |
 | `page` | 选填，包内相对路径 HTML 文件（单个文件不超过 16 MB） |
+| `config_schema` | 选填，声明面板配置表单字段（支持 `string`/`text`/`secret`/`number`/`integer`/`boolean`/`select`/`string_list`/`list`，`secret` 不可设置 `default`，详见 ACAgent 文档 3.1.1 节） |
 
 压缩包限制：zip 不超过 64 MB，解包后不超过 256 MB，最多 2000 个文件，不允许符号链接、绝对路径或 `..`。
+
+> 官方插件的 `signature` 字段由仓库 CI 使用 `ACAGENT_SIGNING_KEY` 自动签发 Ed25519 签名（详见 ACAgent 文档 3.5.1 节）；第三方插件在 `registry/external.json` 中不需要也不能填写 `signature`。
 
 ## 安全规范
 

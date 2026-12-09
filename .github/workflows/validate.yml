@@ -21,5 +21,41 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Validate plugins, packages, external URLs, and index.json
+      - name: Install cryptography for Ed25519 verification
+        run: pip install --quiet cryptography
+      - name: Validate plugins, packages, external URLs, signatures, and index.json
         run: python3 scripts/validate.py --verify-remote
+
+  sign:
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Sign official plugins in index.json
+        env:
+          ACAGENT_SIGNING_KEY: ${{ secrets.ACAGENT_SIGNING_KEY }}
+        run: |
+          if [ -z "$ACAGENT_SIGNING_KEY" ]; then
+            echo "ACAGENT_SIGNING_KEY secret is not configured; skipping official signing."
+            exit 0
+          fi
+          pip install --quiet cryptography
+          python3 scripts/build.py --sign
+          python3 scripts/validate.py --require-signatures
+          if git diff --quiet index.json; then
+            echo "index.json signatures are already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.json
+          git commit -m "chore: sign official plugin index"
+          git push origin HEAD:main
