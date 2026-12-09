@@ -13,5 +13,200 @@
     "darwin": ["python3", "collect.py"],
     "*": ["python3", "collect.py"]
   },
-  "page": "page.html"
+  "page": "page.html",
+  "config_schema": {
+    "fields": [
+      {
+        "key": "include_stopped",
+        "type": "boolean",
+        "label": {
+          "zh-CN": "包含已停止的容器",
+          "en-US": "Include stopped containers"
+        },
+        "help": {
+          "zh-CN": "开启后同时采集 exited / dead / created 等非运行中容器，便于发现异常退出和 OOM 终止。",
+          "en-US": "Also collect exited, dead, and created containers to surface unexpected exits and OOM kills."
+        },
+        "default": true
+      },
+      {
+        "key": "collect_stats",
+        "type": "boolean",
+        "label": {
+          "zh-CN": "采集实时资源统计",
+          "en-US": "Collect live resource stats"
+        },
+        "help": {
+          "zh-CN": "采集运行中容器的 CPU、内存、网络与磁盘 I/O；关闭后仅采集容器状态与健康检查以降低主机开销。",
+          "en-US": "Collect CPU, memory, network, and block I/O for running containers; disable to reduce host overhead."
+        },
+        "default": true
+      },
+      {
+        "key": "expose_ports",
+        "type": "boolean",
+        "label": {
+          "zh-CN": "上报端口映射",
+          "en-US": "Report port mappings"
+        },
+        "help": {
+          "zh-CN": "是否在容器详情中上报容器暴露与映射到宿主机的端口列表。",
+          "en-US": "Include container exposed and published host port mappings in reports."
+        },
+        "default": true
+      },
+      {
+        "key": "max_containers",
+        "type": "integer",
+        "label": {
+          "zh-CN": "单主机最大容器数",
+          "en-US": "Max containers per host"
+        },
+        "help": {
+          "zh-CN": "每台主机单次最多上报的容器数量（1-200），超出时优先保留异常和运行中容器。",
+          "en-US": "Maximum containers reported per host (1-200); unhealthy and running containers are prioritized."
+        },
+        "min": 1,
+        "max": 200,
+        "default": 100
+      },
+      {
+        "key": "stats_concurrency",
+        "type": "integer",
+        "label": {
+          "zh-CN": "统计采集并发数",
+          "en-US": "Stats collection concurrency"
+        },
+        "help": {
+          "zh-CN": "并发请求 Docker stats API 的线程数（1-16），容器较多时可适当提高。",
+          "en-US": "Worker threads querying Docker stats concurrently (1-16)."
+        },
+        "min": 1,
+        "max": 16,
+        "default": 6
+      },
+      {
+        "key": "request_timeout_s",
+        "type": "number",
+        "label": {
+          "zh-CN": "单次请求超时（秒）",
+          "en-US": "API request timeout (s)"
+        },
+        "help": {
+          "zh-CN": "单次 Docker Unix Socket API 请求的超时时间（1-15 秒）。",
+          "en-US": "Timeout in seconds for each Docker Unix socket API request (1-15)."
+        },
+        "min": 1,
+        "max": 15,
+        "default": 5
+      },
+      {
+        "key": "cpu_warn_pct",
+        "type": "number",
+        "label": {
+          "zh-CN": "CPU 警告阈值（%）",
+          "en-US": "CPU warning threshold (%)"
+        },
+        "help": {
+          "zh-CN": "容器 CPU 使用率达到该值时标记为警告（多核容器可超过 100%）。",
+          "en-US": "Trigger a warning when container CPU usage reaches this percentage (may exceed 100% on multi-core)."
+        },
+        "min": 1,
+        "max": 1000,
+        "default": 80
+      },
+      {
+        "key": "cpu_crit_pct",
+        "type": "number",
+        "label": {
+          "zh-CN": "CPU 严重告警阈值（%）",
+          "en-US": "CPU critical threshold (%)"
+        },
+        "help": {
+          "zh-CN": "容器 CPU 使用率达到该值时标记为严重告警（应不低于警告阈值）。",
+          "en-US": "Trigger a critical alert when container CPU usage reaches this percentage."
+        },
+        "min": 1,
+        "max": 1000,
+        "default": 95
+      },
+      {
+        "key": "mem_warn_pct",
+        "type": "number",
+        "label": {
+          "zh-CN": "内存警告阈值（%）",
+          "en-US": "Memory warning threshold (%)"
+        },
+        "help": {
+          "zh-CN": "容器工作集内存占限额比例达到该值时标记为警告（1-100%）。",
+          "en-US": "Trigger a warning when container working-set memory reaches this percentage of its limit (1-100)."
+        },
+        "min": 1,
+        "max": 100,
+        "default": 80
+      },
+      {
+        "key": "mem_crit_pct",
+        "type": "number",
+        "label": {
+          "zh-CN": "内存严重告警阈值（%）",
+          "en-US": "Memory critical threshold (%)"
+        },
+        "help": {
+          "zh-CN": "容器工作集内存占限额比例达到该值时标记为严重告警（应不低于警告阈值）。",
+          "en-US": "Trigger a critical alert when container working-set memory reaches this percentage of its limit."
+        },
+        "min": 1,
+        "max": 100,
+        "default": 95
+      },
+      {
+        "key": "restart_warn_count",
+        "type": "integer",
+        "label": {
+          "zh-CN": "重启次数警告阈值",
+          "en-US": "Restart count warning threshold"
+        },
+        "help": {
+          "zh-CN": "容器累计重启次数达到该值时触发警告（1-1000）。",
+          "en-US": "Trigger a warning when a container's restart count reaches this value (1-1000)."
+        },
+        "min": 1,
+        "max": 1000,
+        "default": 3
+      },
+      {
+        "key": "include_names",
+        "type": "string_list",
+        "label": {
+          "zh-CN": "仅监控包含这些名称的容器",
+          "en-US": "Include container names"
+        },
+        "help": {
+          "zh-CN": "每行填写一个子串（大小写不敏感，最多 50 项）；留空表示不限制。",
+          "en-US": "One case-insensitive substring per line (up to 50); leave empty to include all containers."
+        },
+        "placeholder": {
+          "zh-CN": "每行一项，例如：\nnginx\napi-",
+          "en-US": "One per line, e.g.:\nnginx\napi-"
+        }
+      },
+      {
+        "key": "exclude_names",
+        "type": "string_list",
+        "label": {
+          "zh-CN": "忽略包含这些名称的容器",
+          "en-US": "Exclude container names"
+        },
+        "help": {
+          "zh-CN": "每行填写一个子串（大小写不敏感，最多 50 项），匹配的容器将被跳过。",
+          "en-US": "One case-insensitive substring per line (up to 50); matching containers are skipped."
+        },
+        "placeholder": {
+          "zh-CN": "每行一项，例如：\nwatchtower\ntmp-",
+          "en-US": "One per line, e.g.:\nwatchtower\ntmp-"
+        }
+      }
+    ]
+  }
 }

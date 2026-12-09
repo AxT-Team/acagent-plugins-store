@@ -14,7 +14,10 @@ ACAgent 官方 Docker 容器监控插件。通过只读 Docker Engine Unix Socke
 
 ## 主机权限配置
 
-ACAgent 默认 systemd 单元以非特权动态用户运行，访问 `/var/run/docker.sock` 需要由主机管理员显式授予 `docker` 组权限：
+ACAgent 默认 systemd 单元以非特权动态用户运行，访问 `/var/run/docker.sock` 需要由主机管理员显式授予 `docker` 组权限（注意：`docker` 组能够控制本机 Docker，权限等同于 root，请按需开启）：
+
+- **方式一（推荐）**：在 ACAgent 面板「主机 → 添加主机」中勾选 **Docker 监控（`--docker`）**，或在已安装的主机上重新执行安装命令并加上 `--docker` 参数，安装脚本会自动配置 `SupplementaryGroups=docker`。
+- **方式二（手动配置 systemd drop-in）**：
 
 ```bash
 sudo systemctl edit acagent
@@ -42,7 +45,7 @@ sudo acagent plugin trust <sha256>
 
 ## 插件配置项
 
-在 ACAgent 面板的「插件商店 → Docker 容器监控 → 设置」中可配置 JSON 对象（全部字段可选，超出范围的值会被自动收敛）：
+本插件已在 `plugin.json` 中声明完整的双语 `config_schema`。在 ACAgent 面板的「插件商店 → Docker 容器监控 → 设置」中可直接通过原生表单配置以下参数（全部字段可选，超出范围的值会被采集器自动收敛）：
 
 ```json
 {

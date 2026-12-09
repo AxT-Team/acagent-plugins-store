@@ -182,7 +182,7 @@ def find_docker_socket() -> str:
         raise DockerSocketError(
             "permission_denied",
             f"无权访问 {last_perm_err}",
-            "请通过 `sudo systemctl edit acagent` 添加 `SupplementaryGroups=docker` 并重启 acagent 服务。",
+            "请使用安装命令加 `--docker` 选项，或通过 `sudo systemctl edit acagent` 添加 `SupplementaryGroups=docker` 并重启 acagent 服务。",
         )
     raise DockerSocketError(
         "socket_not_found",

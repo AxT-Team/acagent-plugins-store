@@ -46,7 +46,9 @@
     { key: "exclude_names", def: [], range: "string[] (≤50)", desc: "忽略名称包含这些子串的容器（大小写不敏感）" },
   ];
 
-  const SYSTEMD_SNIPPET = `# 在目标主机执行：
+  const SYSTEMD_SNIPPET = `# 方式一（推荐）：在面板「添加主机」勾选 Docker（--docker）并执行安装命令
+
+# 方式二：手动配置 systemd drop-in
 sudo systemctl edit acagent
 
 # 填入以下内容并保存：
@@ -945,9 +947,9 @@ sudo systemctl restart acagent`;
     view.replaceChildren(
       h("div", { class: "ac-stack" },
         h("div", { class: "ac-card" },
-          h("h2", { class: "ac-card-title" }, "1. 主机权限配置（systemd drop-in）"),
+          h("h2", { class: "ac-card-title" }, "1. 主机权限配置（--docker 或 systemd drop-in）"),
           h("p", { class: "ac-muted", style: { margin: "0 0 8px" } },
-            "ACAgent 官方 systemd 单元默认以非特权动态用户运行。如需采集本机 Docker 容器，请由主机管理员显式授予 docker 组权限：",
+            "ACAgent 默认以非特权动态用户运行。如需采集本机 Docker 容器，可在面板「添加主机」时勾选 --docker 选项重新执行安装命令，或手动通过 systemd drop-in 授予 docker 组权限：",
           ),
           h("div", { class: "dm-code-wrap" },
             copyBtn,
@@ -955,7 +957,7 @@ sudo systemctl restart acagent`;
           ),
         ),
         h("div", { class: "ac-card" },
-          h("h2", { class: "ac-card-title" }, "2. 插件 JSON 配置项（在「插件商店 → 设置」中填写）"),
+          h("h2", { class: "ac-card-title" }, "2. 插件配置项（在「插件商店 → 设置」表单中直接配置）"),
           h("div", { class: "ac-table-wrap", style: { marginTop: "8px" } },
             h("table", { class: "ac-table" },
               h("thead", null,

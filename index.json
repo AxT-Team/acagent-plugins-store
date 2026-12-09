@@ -8,8 +8,8 @@
       "author": "AxT-Team",
       "homepage": "https://github.com/AxT-Team/acagent-plugins-store/tree/main/plugins/docker-monitor",
       "url": "packages/docker-monitor-1.0.0.zip",
-      "sha256": "942a01fccb3513cc55723fb2f06a95014255af2358e657d72ecaf1cc214712be",
-      "size": 26981
+      "sha256": "b5d50243f7184fa5b3dd65d0dac0b2c0b39fcfb39fc7f23b82d11ae4cd7483cf",
+      "size": 29082
     },
     {
       "name": "openai-monitor",
