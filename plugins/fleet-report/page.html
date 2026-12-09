@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>负载报告</title>
+<!-- Served by the panel: its look in both themes, and window.acagent. -->
+<link rel="stylesheet" href="/api/public/plugin-ui.css">
+<!-- Other files of the package load by relative URL. -->
+<link rel="stylesheet" href="style.css">
+<div class="ac-page">
+  <div class="ac-header">
+    <div>
+      <h1 class="ac-title">负载报告</h1>
+      <p class="ac-sub">各主机最近 24 小时的 CPU 与内存</p>
+    </div>
+    <div class="ac-actions"><button class="ac-btn" id="reload">刷新</button></div>
+  </div>
+  <div class="ac-grid ac-grid-3" id="stats"></div>
+  <p class="ac-note ac-section" id="note">正在读取…</p>
+  <div class="ac-section ac-table-wrap" hidden id="table">
+    <table class="ac-table">
+      <thead><tr><th>主机</th><th>状态</th><th>24h 平均 CPU</th><th class="ac-num">24h 峰值 CPU</th><th class="ac-num">24h 内存峰值</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</div>
+<script src="/api/public/plugin-sdk.js"></script>
+<script src="app.js"></script>

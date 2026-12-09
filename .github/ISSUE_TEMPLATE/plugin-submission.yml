@@ -1,0 +1,35 @@
+name: 提交插件 / 插件建议
+description: 提交新插件收录申请，或建议官方开发某个插件
+title: "[Plugin] "
+labels: ["plugin"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: 插件名称（name）
+      description: 1-40 位小写字母、数字和连字符
+      placeholder: docker-stats
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: 功能说明
+      description: 简述插件采集什么数据或在面板中展示什么内容
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 插件类型
+      options:
+        - 主机采集 + 面板页面（command + page）
+        - 仅主机采集（command）
+        - 仅面板页面（page）
+    validations:
+      required: true
+  - type: input
+    id: repo
+    attributes:
+      label: 源码或发布地址（如有）
+      placeholder: https://github.com/owner/repo

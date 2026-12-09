@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>示例插件</title>
+<!-- Both files are served by the panel. The stylesheet is optional: it
+     gives the page the panel's look in the light and the dark theme. -->
+<link rel="stylesheet" href="/api/public/plugin-ui.css">
+<script src="/api/public/plugin-sdk.js"></script>
+<div class="ac-page">
+  <div class="ac-header">
+    <div>
+      <h1 class="ac-title">示例插件</h1>
+      <p class="ac-sub">每台主机的登录用户数和 1 分钟负载</p>
+    </div>
+  </div>
+  <div class="ac-grid ac-grid-3">
+    <div class="ac-card"><div class="ac-stat-label">上报中的主机</div><div class="ac-stat-value" id="s-hosts">-</div></div>
+    <div class="ac-card"><div class="ac-stat-label">登录用户合计</div><div class="ac-stat-value" id="s-users">-</div></div>
+    <div class="ac-card"><div class="ac-stat-label">最高负载</div><div class="ac-stat-value" id="s-load">-</div></div>
+  </div>
+  <div class="ac-section ac-table-wrap">
+    <table class="ac-table">
+      <thead><tr><th>主机</th><th>状态</th><th class="ac-num">登录用户</th><th class="ac-num">1 分钟负载</th><th>内核</th><th>更新时间</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</div>
+<script>
+  // The panel hands the page { theme, plugin, hosts } now and on every
+  // change; hosts[].report.data is what the plugin printed on that host.
+  const h = acagent.h;
+  const states = { running: ["ac-ok", "运行中"], untrusted: ["ac-warn", "待信任"], error: ["ac-err", "出错"] };
+  acagent.onData((msg) => {
+    const ok = msg.hosts.filter((x) => x.report && x.report.ok);
+    document.getElementById("s-hosts").textContent = ok.length + " / " + msg.hosts.length;
+    document.getElementById("s-users").textContent = ok.reduce((n, x) => n + x.report.data.users, 0);
+    document.getElementById("s-load").textContent = ok.length ? Math.max(...ok.map((x) => x.report.data.load1)).toFixed(2) : "-";
+    document.getElementById("rows").replaceChildren(
+      ...msg.hosts.map((x) => {
+        const d = x.report && x.report.ok ? x.report.data : null;
+        const [cls, label] = states[x.state] || ["", x.state];
+        return h("tr", { class: d ? "" : "ac-off" },
+          h("td", null, x.agent_name),
+          h("td", null, h("span", { class: "ac-badge " + cls }, label)),
+          h("td", { class: "ac-num" }, d ? d.users : "-"),
+          h("td", { class: "ac-num" }, d ? d.load1 : "-"),
+          h("td", { class: "ac-mono" }, d ? d.kernel : "-"),
+          h("td", { class: "ac-muted" }, x.report ? new Date(x.report.ts).toLocaleTimeString() : "-"),
+        );
+      }),
+    );
+  });
+</script>

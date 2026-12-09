@@ -1,0 +1,9 @@
+{
+  "name": "fleet-report",
+  "title": "负载报告",
+  "version": "1.0.0",
+  "description": "演示只有页面的插件：读取面板里各主机最近 24 小时的指标，汇总平均和峰值 CPU、内存峰值。不在主机上运行任何东西。",
+  "author": "AxT-Team",
+  "homepage": "https://github.com/AxT-Team/acagent-plugins-store/tree/main/plugins/fleet-report",
+  "page": "page.html"
+}

@@ -1,0 +1,16 @@
+{
+  "name": "hello",
+  "title": "示例插件",
+  "version": "1.0.0",
+  "description": "演示插件格式：每 30 秒上报主机的登录用户数和 1 分钟负载。",
+  "author": "AxT-Team",
+  "homepage": "https://github.com/AxT-Team/acagent-plugins-store/tree/main/plugins/hello",
+  "mode": "interval",
+  "interval_s": 30,
+  "timeout_s": 10,
+  "command": {
+    "linux": ["sh", "run.sh"],
+    "darwin": ["sh", "run.sh"]
+  },
+  "page": "page.html"
+}

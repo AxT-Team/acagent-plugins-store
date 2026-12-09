@@ -1,0 +1,26 @@
+{
+  "plugins": [
+    {
+      "name": "fleet-report",
+      "title": "负载报告",
+      "version": "1.0.0",
+      "description": "演示只有页面的插件：读取面板里各主机最近 24 小时的指标，汇总平均和峰值 CPU、内存峰值。不在主机上运行任何东西。",
+      "author": "AxT-Team",
+      "homepage": "https://github.com/AxT-Team/acagent-plugins-store/tree/main/plugins/fleet-report",
+      "url": "packages/fleet-report-1.0.0.zip",
+      "sha256": "b3f024374fabf61aec586ee0efe4e51f62a4f7d18e87d2aa145e73cc8a2e301f",
+      "size": 2509
+    },
+    {
+      "name": "hello",
+      "title": "示例插件",
+      "version": "1.0.0",
+      "description": "演示插件格式：每 30 秒上报主机的登录用户数和 1 分钟负载。",
+      "author": "AxT-Team",
+      "homepage": "https://github.com/AxT-Team/acagent-plugins-store/tree/main/plugins/hello",
+      "url": "packages/hello-1.0.0.zip",
+      "sha256": "debdac3f4e9f0309b20c88ff38ffb110e4900abadd10034c16f11d3195925b2e",
+      "size": 2064
+    }
+  ]
+}

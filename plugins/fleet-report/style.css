@@ -1,0 +1,5 @@
+/* The page's own additions on top of plugin-ui.css; --ac-* variables
+   follow the panel's theme. */
+.load-cell { display: flex; align-items: center; gap: 10px; }
+.load-cell .ac-bar { flex: 0 0 120px; }
+.load-cell span { color: var(--ac-muted); }
