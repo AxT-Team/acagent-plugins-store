@@ -1,0 +1,275 @@
+/* Supplemental styles aligned with ACAgent's native design system (/api/public/plugin-ui.css). */
+
+.om-header {
+  flex-wrap: wrap;
+}
+
+.om-title-wrap {
+  min-width: 0;
+}
+
+.om-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.om-actions {
+  flex-wrap: wrap;
+}
+
+.om-table tbody tr {
+  cursor: pointer;
+}
+
+.om-table tbody tr.om-selected {
+  background: var(--ac-accent-soft);
+}
+
+.om-ep-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 180px;
+}
+
+.om-ep-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.om-ep-url {
+  color: var(--ac-muted);
+  font-size: 11.5px;
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.om-mode-tag {
+  font-size: 11px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--ac-tint);
+  color: var(--ac-muted);
+  border: 1px solid var(--ac-border);
+}
+
+/* Native ACAgent heartbeat strip */
+.om-beats {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 20px;
+  min-width: 120px;
+  max-width: 200px;
+}
+
+.om-beats.om-beats-wide {
+  max-width: none;
+  height: 24px;
+}
+
+.om-beat {
+  flex: 1;
+  min-width: 3px;
+  border-radius: 1.5px;
+  background: var(--ac-border-strong);
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.om-beat.ok {
+  background: var(--ac-green);
+  opacity: 0.88;
+}
+
+.om-beat.warn {
+  background: var(--ac-amber);
+  opacity: 0.92;
+}
+
+.om-beat.fail {
+  background: var(--ac-red);
+}
+
+.om-beat:hover {
+  transform: scaleY(1.18);
+  opacity: 1;
+}
+
+.om-sub-val {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ac-muted);
+  margin-top: 2px;
+}
+
+.om-quota-cell {
+  min-width: 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.om-quota-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+}
+
+.om-quota-row .ac-bar {
+  flex: 1;
+  min-width: 56px;
+  height: 5px;
+}
+
+/* Detail panel */
+.om-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--ac-border);
+  margin-bottom: 16px;
+}
+
+.om-detail-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.om-detail-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+
+@media (max-width: 960px) {
+  .om-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.om-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .om-facts {
+    grid-template-columns: 1fr;
+  }
+}
+
+.om-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.om-fact dt {
+  color: var(--ac-muted);
+  font-size: 11.5px;
+}
+
+.om-fact dd {
+  margin: 0;
+  font-size: 13px;
+  word-break: break-word;
+}
+
+.om-chart-box {
+  width: 100%;
+  overflow: hidden;
+}
+
+.om-chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--ac-muted);
+}
+
+.om-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.om-legend-swatch {
+  width: 10px;
+  height: 3px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.om-chart-svg {
+  display: block;
+  width: 100%;
+  height: 150px;
+}
+
+.om-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.om-pill {
+  font-family: var(--ac-mono);
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ac-tint);
+  border: 1px solid var(--ac-border);
+  color: var(--ac-text);
+}
+
+.om-pill.om-pill-err {
+  background: var(--ac-red-soft);
+  border-color: transparent;
+  color: var(--ac-red);
+}
+
+.om-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.om-code {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--ac-border);
+  background: var(--ac-tint);
+  font-family: var(--ac-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre;
+  color: var(--ac-text);
+}
+
+.om-sec-badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}

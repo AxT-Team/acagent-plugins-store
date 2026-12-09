@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenAI 接口监控</title>
+  <link rel="stylesheet" href="/api/public/plugin-ui.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="/api/public/plugin-sdk.js"></script>
+</head>
+<body>
+  <div class="ac-page">
+    <div class="ac-header om-header">
+      <div class="om-title-wrap">
+        <div class="om-title-row">
+          <h1 class="ac-title" id="page-title">OpenAI 接口监控</h1>
+          <span class="ac-badge ac-mono" id="page-version">v1.0.0</span>
+        </div>
+        <p class="ac-sub" id="page-sub">等待主机上报 OpenAI 接口监控数据…</p>
+      </div>
+      <div class="ac-actions om-actions">
+        <select class="ac-select" id="host-select" aria-label="选择主机" hidden></select>
+        <select class="ac-select" id="status-filter" aria-label="状态筛选">
+          <option value="all">全部状态</option>
+          <option value="up">正常</option>
+          <option value="degraded">降级</option>
+          <option value="down">异常</option>
+          <option value="misconfigured">配置错误</option>
+        </select>
+        <button type="button" class="ac-btn" id="btn-refresh">刷新历史</button>
+        <button type="button" class="ac-btn" id="btn-guide">配置与安全指南</button>
+      </div>
+    </div>
+
+    <div id="alerts-box" class="ac-stack" hidden></div>
+
+    <div class="ac-grid ac-grid-4" id="kpi-grid">
+      <div class="ac-card">
+        <div class="ac-stat-label">接口可用性</div>
+        <div class="ac-stat-value" id="kpi-avail">-</div>
+        <div class="ac-stat-hint" id="kpi-avail-hint">等待数据</div>
+      </div>
+      <div class="ac-card">
+        <div class="ac-stat-label">平均延迟 / TTFT</div>
+        <div class="ac-stat-value" id="kpi-latency">-</div>
+        <div class="ac-stat-hint" id="kpi-latency-hint">暂无推理耗时</div>
+      </div>
+      <div class="ac-card">
+        <div class="ac-stat-label">速率配额余量</div>
+        <div class="ac-stat-value" id="kpi-quota">-</div>
+        <div class="ac-stat-hint" id="kpi-quota-hint">等待响应头</div>
+      </div>
+      <div class="ac-card">
+        <div class="ac-stat-label">TLS 证书与安全</div>
+        <div class="ac-stat-value" id="kpi-tls">-</div>
+        <div class="ac-stat-hint" id="kpi-tls-hint">默认开启 SSRF 与证书校验</div>
+      </div>
+    </div>
+
+    <div class="ac-section" id="guide-section" hidden></div>
+
+    <div class="ac-section" id="main-section">
+      <div class="ac-tabs" role="tablist">
+        <button type="button" class="ac-tab ac-active" data-tab="endpoints" role="tab">端点监控</button>
+        <button type="button" class="ac-tab" data-tab="hosts" role="tab">主机状态</button>
+      </div>
+
+      <div id="tab-endpoints">
+        <div id="empty-box" hidden></div>
+        <div class="ac-table-wrap" id="endpoints-wrap" hidden>
+          <table class="ac-table om-table">
+            <thead>
+              <tr>
+                <th>端点</th>
+                <th>状态</th>
+                <th>最近探测</th>
+                <th class="ac-num">可用率</th>
+                <th class="ac-num">延迟 / TTFT</th>
+                <th>速率配额</th>
+                <th class="ac-num">模型 / TLS</th>
+              </tr>
+            </thead>
+            <tbody id="endpoints-rows"></tbody>
+          </table>
+        </div>
+        <div class="ac-section" id="detail-panel" hidden></div>
+      </div>
+
+      <div id="tab-hosts" hidden>
+        <div class="ac-table-wrap">
+          <table class="ac-table">
+            <thead>
+              <tr>
+                <th>主机</th>
+                <th>在线</th>
+                <th>插件状态</th>
+                <th class="ac-num">监控端点</th>
+                <th>最近上报</th>
+                <th>说明</th>
+              </tr>
+            </thead>
+            <tbody id="hosts-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

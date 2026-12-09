@@ -1,0 +1,16 @@
+{
+  "name": "openai-monitor",
+  "title": "OpenAI 接口监控",
+  "version": "1.0.0",
+  "description": "监控 OpenAI 及兼容接口的可用性、模型目录、延迟（TTFT / 吞吐）、速率配额与 TLS 证书状态，内置 SSRF 防护与安全密钥隔离。",
+  "author": "AxT-Team",
+  "homepage": "https://github.com/AxT-Team/acagent-plugins-store/tree/main/plugins/openai-monitor",
+  "mode": "interval",
+  "interval_s": 60,
+  "timeout_s": 45,
+  "command": {
+    "windows": ["python", "monitor.py"],
+    "*": ["python3", "monitor.py"]
+  },
+  "page": "page.html"
+}
