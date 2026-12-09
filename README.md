@@ -13,7 +13,7 @@
 
 ## 在 ACAgent 中使用
 
-打开 ACAgent 面板 → **插件商店** → **插件仓库**，填入本仓库的 `index.json` 地址（仓库公开后即可直接访问）：
+打开 ACAgent 面板 → **插件商店** → **插件仓库**，填入本仓库的 `index.json` 地址：
 
 - **GitHub Raw**：
   ```text
@@ -22,10 +22,6 @@
 - **jsDelivr CDN**：
   ```text
   https://cdn.jsdelivr.net/gh/AxT-Team/acagent-plugins-store@main/index.json
-  ```
-- **GitHub Pages**（在仓库 Settings → Pages 启用 GitHub Actions 并运行 `pages` 工作流后）：
-  ```text
-  https://axt-team.github.io/acagent-plugins-store/index.json
   ```
 
 `index.json` 中官方插件使用相对路径指向 `packages/`，第三方插件使用其外部 `https://` 下载地址；面板下载后都会核对 `sha256`。

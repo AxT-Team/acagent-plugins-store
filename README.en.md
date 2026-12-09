@@ -13,7 +13,7 @@
 
 ## Usage in ACAgent
 
-In the ACAgent panel, go to **Plugins → Store → Repository** and set the index URL (once the repository is public):
+In the ACAgent panel, go to **Plugins → Store → Repository** and set the index URL:
 
 - **GitHub Raw**:
   ```text
@@ -22,10 +22,6 @@ In the ACAgent panel, go to **Plugins → Store → Repository** and set the ind
 - **jsDelivr CDN**:
   ```text
   https://cdn.jsdelivr.net/gh/AxT-Team/acagent-plugins-store@main/index.json
-  ```
-- **GitHub Pages** (after enabling Pages with Source = GitHub Actions and running the `pages` workflow):
-  ```text
-  https://axt-team.github.io/acagent-plugins-store/index.json
   ```
 
 ACAgent verifies every downloaded package against the `sha256` listed in `index.json`.

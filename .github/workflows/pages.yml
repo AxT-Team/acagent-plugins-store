@@ -1,8 +1,6 @@
 name: pages
 
 # Publishes index.json and packages/ to GitHub Pages.
-# Once GitHub Pages (Source: GitHub Actions) is enabled in repo settings,
-# you can also add `push: branches: [main]` under `on:` for automatic deploys.
 
 on:
   workflow_dispatch:
