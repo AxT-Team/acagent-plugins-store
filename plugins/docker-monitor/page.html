@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Docker 容器监控</title>
+  <link rel="stylesheet" href="/api/public/plugin-ui.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="ac-page" id="app">
+    <div class="ac-header">
+      <div class="dm-head-left">
+        <h1 class="ac-title">Docker 容器监控</h1>
+        <p class="ac-sub" id="subtitle">正在连接主机上报数据…</p>
+      </div>
+      <div class="ac-actions">
+        <button type="button" class="ac-btn" id="btn-refresh" title="重新拉取历史趋势数据">刷新趋势</button>
+        <button type="button" class="ac-btn" id="btn-guide">配置与安全</button>
+      </div>
+    </div>
+
+    <div class="ac-grid ac-grid-4" id="kpi-grid"></div>
+
+    <div id="notice-area" class="ac-section" hidden></div>
+
+    <div class="ac-tabs ac-section" id="tabs" role="tablist">
+      <button type="button" class="ac-tab ac-active" data-tab="containers" role="tab">
+        容器列表 <span class="dm-tab-count" id="tab-count-containers">0</span>
+      </button>
+      <button type="button" class="ac-tab" data-tab="hosts" role="tab">
+        主机概览 <span class="dm-tab-count" id="tab-count-hosts">0</span>
+      </button>
+      <button type="button" class="ac-tab" data-tab="alerts" role="tab">
+        异常告警 <span class="dm-tab-count" id="tab-count-alerts">0</span>
+      </button>
+      <button type="button" class="ac-tab" data-tab="config" role="tab">
+        配置与安全
+      </button>
+    </div>
+
+    <section id="view-containers"></section>
+    <section id="view-hosts" hidden></section>
+    <section id="view-alerts" hidden></section>
+    <section id="view-config" hidden></section>
+
+    <div id="detail-overlay" class="dm-overlay" hidden>
+      <aside class="dm-drawer" id="detail-drawer" role="dialog" aria-label="容器详情"></aside>
+    </div>
+  </div>
+
+  <script src="/api/public/plugin-sdk.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

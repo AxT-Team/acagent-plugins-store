@@ -1,6 +1,17 @@
 {
   "plugins": [
     {
+      "name": "docker-monitor",
+      "title": "Docker 容器监控",
+      "version": "1.0.0",
+      "description": "通过只读 Docker Unix Socket 采集主机容器状态、健康检查、CPU/内存/网络/磁盘 I/O 与异常告警，提供与 ACAgent 原生风格一致的容器监控面板。",
+      "author": "AxT-Team",
+      "homepage": "https://github.com/AxT-Team/acagent-plugins-store/tree/main/plugins/docker-monitor",
+      "url": "packages/docker-monitor-1.0.0.zip",
+      "sha256": "942a01fccb3513cc55723fb2f06a95014255af2358e657d72ecaf1cc214712be",
+      "size": 26981
+    },
+    {
       "name": "openai-monitor",
       "title": "OpenAI 接口监控",
       "version": "1.0.0",
