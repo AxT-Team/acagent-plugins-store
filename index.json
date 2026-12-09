@@ -9,7 +9,8 @@
       "homepage": "https://github.com/AxT-Team/acagent-plugins-store/tree/main/plugins/docker-monitor",
       "url": "packages/docker-monitor-1.0.0.zip",
       "sha256": "b5d50243f7184fa5b3dd65d0dac0b2c0b39fcfb39fc7f23b82d11ae4cd7483cf",
-      "size": 29082
+      "size": 29082,
+      "signature": "CYpWLoJhceeWCAXcMdfY9jiiPrGYlsOi0J46a1LUFNXj9dLTfMgBmlbh9nzcNB4Fd8TmiE8HZ+d9lFuw/SgJBw=="
     },
     {
       "name": "openai-monitor",
@@ -20,7 +21,8 @@
       "homepage": "https://github.com/AxT-Team/acagent-plugins-store/tree/main/plugins/openai-monitor",
       "url": "packages/openai-monitor-1.1.0.zip",
       "sha256": "1e15dea2565e953c4d1bc476cbe7b978b5ec60f8f9ac570e2f7d9fbb6754d34a",
-      "size": 31354
+      "size": 31354,
+      "signature": "WXocmj7Vg8ncoNG/c8B60kFkcmrDJvF2IOOenxQYy/lUur7WGBJqNhVsiXiB8Q5pD9vD8iHnyl8oXNNfMf/6Bw=="
     }
   ]
 }
