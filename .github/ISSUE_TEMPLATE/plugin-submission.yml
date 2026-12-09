@@ -1,8 +1,12 @@
-name: 提交插件 / 插件建议
-description: 提交新插件收录申请，或建议官方开发某个插件
+name: 官方插件建议 / 插件问题反馈
+description: 建议开发新的官方插件，或反馈已收录插件的问题（第三方插件收录请直接向 registry/external.json 提交 PR）
 title: "[Plugin] "
 labels: ["plugin"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        > **第三方插件开发者：** 请将插件源码和 Release `.zip` 托管在您自己的 GitHub 仓库，然后直接向本仓库的 `registry/external.json` 提交 PR 申请索引收录（详见 `CONTRIBUTING.md`），无需先开 Issue。
   - type: input
     id: name
     attributes:
@@ -14,8 +18,8 @@ body:
   - type: textarea
     id: description
     attributes:
-      label: 功能说明
-      description: 简述插件采集什么数据或在面板中展示什么内容
+      label: 需求或问题描述
+      description: 简述希望官方插件采集/展示什么内容，或已收录插件遇到的问题
     validations:
       required: true
   - type: dropdown
@@ -28,8 +32,3 @@ body:
         - 仅面板页面（page）
     validations:
       required: true
-  - type: input
-    id: repo
-    attributes:
-      label: 源码或发布地址（如有）
-      placeholder: https://github.com/owner/repo

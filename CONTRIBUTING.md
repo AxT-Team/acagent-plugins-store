@@ -1,28 +1,18 @@
 # 提交与维护插件
 
-欢迎向 `acagent-plugins-store` 提交新插件或更新现有插件。完整的插件运行机制、环境变量与页面 SDK 说明见 [ACAgent 插件文档](https://github.com/AxT-Team/ACAgent/blob/main/docs/PLUGINS.md)。
+本仓库采用**官方插件库内维护、第三方插件独立仓库 + PR 索引收录**的模式。完整的插件运行机制、环境变量与页面 SDK 说明见 [ACAgent 插件文档](https://github.com/AxT-Team/ACAgent/blob/main/docs/PLUGINS.md)。
 
-## 两种收录方式
+## 第三方开发者：提交插件收录（PR 到索引）
 
-### 方式一：源码托管在本仓库（推荐）
+第三方插件源码和发布包由开发者自行维护在自己的 GitHub 仓库（或其他稳定的 `https://` 地址），只需向本仓库提交 PR 登记索引：
 
-适合脚本类、纯前端页面类或轻量插件：
-
-1. 在 `plugins/<name>/` 下新建目录，目录名必须与 `plugin.json` 中的 `name` 一致。
-2. 放入 `plugin.json` 及所需脚本、页面资源文件。
-3. 运行：
+1. 在你的独立仓库中开发插件，构建符合 ACAgent 规范的 `.zip` 插件包，并发布到稳定的 `https://` 下载地址（推荐 GitHub Releases），同时公开源码与构建方式方便用户核对 `sha256`。
+2. 计算插件包的 `sha256` 和字节大小：
    ```bash
-   make build
-   make validate
+   sha256sum my-plugin-1.0.0.zip
+   wc -c my-plugin-1.0.0.zip
    ```
-4. 提交源码、`packages/<name>-<version>.zip` 和更新后的 `index.json`，发起 Pull Request。
-
-### 方式二：外部托管的插件包
-
-适合包含多平台预编译二进制文件、独立维护发版的插件：
-
-1. 将构建好的 `.zip` 发布到稳定的 `https://` 地址（例如 GitHub Releases），建议公开源码与构建脚本。
-2. 在 `registry/external.json` 的 `plugins` 数组中添加条目：
+3. 在 `registry/external.json` 的 `plugins` 数组中添加或更新条目（字段值必须与压缩包内 `plugin.json` 完全一致）：
    ```json
    {
      "name": "my-plugin",
@@ -36,7 +26,20 @@
      "size": 12345
    }
    ```
-3. 运行 `make build && make validate` 更新 `index.json` 并提交 PR。
+4. 重新生成 `index.json` 并执行校验（含远程下载校验）：
+   ```bash
+   make build
+   make validate-remote
+   ```
+5. 提交 `registry/external.json` 和更新后的 `index.json`，发起 Pull Request。CI 会自动下载你填写的 `url`，核对 `sha256`、`size` 以及压缩包内的 `plugin.json`。
+
+## 官方插件维护（AxT-Team）
+
+官方插件统一维护在本仓库 `plugins/<name>/` 目录下：
+
+1. 在 `plugins/<name>/` 放置 `plugin.json` 及相关脚本、页面文件（目录名须与 `manifest.name` 一致）。
+2. 运行 `make build && make validate`，生成确定性的 `packages/<name>-<version>.zip` 并更新 `index.json`。
+3. 提交变更并推送。
 
 ## `plugin.json` 校验规则
 
@@ -44,7 +47,7 @@
 
 | 字段 | 要求 |
 | --- | --- |
-| `name` | 必填，1～40 位小写字母、数字和连字符（`^[a-z0-9][a-z0-9-]{0,39}$`） |
+| `name` | 必填，1～40 位小写字母、数字和连字符（`^[a-z0-9][a-z0-9-]{0,39}$`），且不能与已有插件重名 |
 | `version` | 必填，非空，最多 32 字节 |
 | `title` / `author` | 选填，最多 64 字节（UTF-8） |
 | `description` | 选填，最多 1024 字节（UTF-8） |
@@ -61,4 +64,4 @@
 
 - **不要把配置值当作命令或路径执行**：`ACAGENT_PLUGIN_CONFIG` 来自面板，避免命令注入或任意文件读取。
 - **页面防 XSS**：渲染上报数据时使用 `textContent` 或 `acagent.h(...)`，不要直接拼接 `innerHTML`。
-- **可复现构建**：本仓库内插件由 `scripts/build.py` 统一使用固定时间戳和排序生成 zip，CI 会校验源码重打的字节与 `packages/` 完全一致。
+- **源码可审计**：建议在独立仓库公开完整源码与打包方式，方便主机管理员在 `acagent plugin trust` 前核验。

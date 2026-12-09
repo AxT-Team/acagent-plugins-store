@@ -3,14 +3,17 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
 from urllib.parse import urlparse
+from urllib.request import Request, urlopen
 
 from pluginlib import (
     MAX_INDEX_ENTRIES,
     MAX_INDEX_SIZE,
+    MAX_PACKAGE_SIZE,
     build_plugin_zip_bytes,
     is_local_path,
     load_external_entries,
@@ -26,7 +29,39 @@ EXTERNAL_REGISTRY = REPO_ROOT / "registry" / "external.json"
 INDEX_FILE = REPO_ROOT / "index.json"
 
 
-def validate() -> list[str]:
+def fetch_remote_zip(url: str, timeout: int = 60) -> bytes:
+    req = Request(url, headers={"User-Agent": "acagent-plugins-store-validator"})
+    with urlopen(req, timeout=timeout) as resp:
+        status = getattr(resp, "status", 200)
+        if status != 200:
+            raise ValueError(f"HTTP {status}")
+        data = resp.read(MAX_PACKAGE_SIZE + 1)
+    if len(data) > MAX_PACKAGE_SIZE:
+        raise ValueError(f"remote package exceeds {MAX_PACKAGE_SIZE} bytes")
+    return data
+
+
+def validate_package_against_entry(entry: dict[str, object], pkg_bytes: bytes, label: str) -> list[str]:
+    errs: list[str] = []
+    name = str(entry["name"])
+    actual_sha = sha256_hex(pkg_bytes)
+    if actual_sha != entry["sha256"]:
+        errs.append(f"{label}[{name}]: sha256 mismatch (index={entry['sha256']}, actual={actual_sha})")
+    if len(pkg_bytes) != entry["size"]:
+        errs.append(f"{label}[{name}]: size mismatch (index={entry['size']}, actual={len(pkg_bytes)})")
+    try:
+        manifest = validate_zip_bytes(pkg_bytes)
+        for field in ("name", "title", "version", "description", "author", "homepage"):
+            if manifest[field] != entry[field]:
+                errs.append(
+                    f"{label}[{name}]: {field} ({entry[field]!r}) does not match plugin.json ({manifest[field]!r})"
+                )
+    except Exception as exc:
+        errs.append(f"{label}[{name}]: {exc}")
+    return errs
+
+
+def validate(verify_remote: bool = False) -> list[str]:
     errors: list[str] = []
 
     if not INDEX_FILE.is_file():
@@ -69,27 +104,16 @@ def validate() -> list[str]:
             if not pkg_path.is_file():
                 errors.append(f"index.json[{name}]: missing package file {entry['url']}")
                 continue
-            pkg_bytes = pkg_path.read_bytes()
-            actual_sha = sha256_hex(pkg_bytes)
-            if actual_sha != entry["sha256"]:
-                errors.append(
-                    f"index.json[{name}]: sha256 mismatch (index={entry['sha256']}, file={actual_sha})"
-                )
-            if len(pkg_bytes) != entry["size"]:
-                errors.append(
-                    f"index.json[{name}]: size mismatch (index={entry['size']}, file={len(pkg_bytes)})"
-                )
+            errors.extend(validate_package_against_entry(entry, pkg_path.read_bytes(), "index.json"))
+        elif verify_remote:
             try:
-                manifest = validate_zip_bytes(pkg_bytes)
-                for field in ("name", "title", "version", "description", "author", "homepage"):
-                    if manifest[field] != entry[field]:
-                        errors.append(
-                            f"index.json[{name}]: {field} does not match plugin.json inside {entry['url']}"
-                        )
+                remote_bytes = fetch_remote_zip(entry["url"])
             except Exception as exc:
-                errors.append(f"{entry['url']}: {exc}")
+                errors.append(f"index.json[{name}]: failed to fetch {entry['url']}: {exc}")
+                continue
+            errors.extend(validate_package_against_entry(entry, remote_bytes, "remote"))
 
-    # Verify in-repo plugins reproduce the exact committed packages and index entries.
+    # Verify in-repo official plugins reproduce the exact committed packages and index entries.
     expected_entries: dict[str, dict[str, object]] = {}
     expected_zips: set[str] = set()
     if PLUGINS_DIR.is_dir():
@@ -130,7 +154,7 @@ def validate() -> list[str]:
         for ext in load_external_entries(EXTERNAL_REGISTRY):
             if ext["name"] in expected_entries:
                 errors.append(
-                    f"registry/external.json: {ext['name']!r} conflicts with in-repo plugin"
+                    f"registry/external.json: {ext['name']!r} conflicts with an official plugin"
                 )
             else:
                 expected_entries[ext["name"]] = ext
@@ -145,13 +169,22 @@ def validate() -> list[str]:
 
     expected_index = {"plugins": [expected_entries[k] for k in sorted(expected_entries)]}
     if index_doc != expected_index:
-        errors.append("index.json is out of date with plugins/ and registry/external.json (run `make build`)")
+        errors.append(
+            "index.json is out of date with plugins/ and registry/external.json (run `make build`)"
+        )
 
     return errors
 
 
 def main() -> int:
-    errors = validate()
+    parser = argparse.ArgumentParser(description="Validate ACAgent plugin store")
+    parser.add_argument(
+        "--verify-remote",
+        action="store_true",
+        help="Download and verify external plugin URLs from registry/external.json",
+    )
+    args = parser.parse_args()
+    errors = validate(verify_remote=args.verify_remote)
     if errors:
         for err in errors:
             print(f"error: {err}", file=sys.stderr)

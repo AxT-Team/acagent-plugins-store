@@ -1,10 +1,15 @@
 # acagent-plugins-store
 
-**ACAgent 官方插件仓库。** 提供可直接接入 [ACAgent](https://github.com/AxT-Team/ACAgent) 面板的插件索引（`index.json`）、确定性构建的插件包，以及插件提交与自动校验工具。
+**ACAgent 官方插件仓库。** 提供可直接接入 [ACAgent](https://github.com/AxT-Team/ACAgent) 面板的插件索引（`index.json`）、官方插件源码与确定性构建包，以及第三方插件的索引收录与自动校验。
 
-[简体中文](README.md) · [English](README.en.md) · [贡献与提交指南](CONTRIBUTING.md) · [ACAgent 插件开发文档](https://github.com/AxT-Team/ACAgent/blob/main/docs/PLUGINS.md)
+[简体中文](README.md) · [English](README.en.md) · [贡献与收录指南](CONTRIBUTING.md) · [ACAgent 插件开发文档](https://github.com/AxT-Team/ACAgent/blob/main/docs/PLUGINS.md)
 
 > **安全提示：** 被信任的插件会在主机上以 `acagent` 服务权限运行，没有独立沙箱；带页面的插件可读取当前用户在面板中有权查看的监控数据。安装或执行 `acagent plugin trust <sha256>` 前，请先核对源码与包内文件。
+
+## 收录规则
+
+- **官方插件**：由 AxT-Team 统一维护在本仓库 `plugins/` 目录，经 `scripts/build.py` 确定性打包到 `packages/` 并写入 `index.json`。
+- **第三方插件**：开发者自行维护独立的 GitHub 仓库（或其他稳定 `https://` 托管地址）并发布 `.zip` 包，向本仓库 `registry/external.json` 提交 PR 申请索引收录，不把第三方插件源码合入本仓库。
 
 ## 在 ACAgent 中使用
 
@@ -23,24 +28,17 @@
   https://axt-team.github.io/acagent-plugins-store/index.json
   ```
 
-`index.json` 中使用相对路径指向 `packages/` 下的压缩包，面板会自动基于索引地址解析下载链接并校验 `sha256`。
-
-## 已收录插件
-
-| 名称 | 标题 | 版本 | 类型 | 说明 |
-| --- | --- | --- | --- | --- |
-| [`fleet-report`](plugins/fleet-report) | 负载报告 | `1.0.0` | 仅面板页面 | 读取面板各主机最近 24 小时指标，汇总平均与峰值 CPU、内存峰值，不在主机运行程序 |
-| [`hello`](plugins/hello) | 示例插件 | `1.0.0` | 主机采集 + 页面 | 每 30 秒上报主机登录用户数、1 分钟负载和内核版本 |
+`index.json` 中官方插件使用相对路径指向 `packages/`，第三方插件使用其外部 `https://` 下载地址；面板下载后都会核对 `sha256`。
 
 ## 仓库结构
 
 ```text
-plugins/<name>/          仓库内维护的插件源码（根目录包含 plugin.json）
-packages/                由 scripts/build.py 确定性打包生成的 .zip 文件
-registry/external.json   托管在外部 URL 的第三方插件登记表
-scripts/build.py         确定性打包并重新生成 index.json
-scripts/validate.py      校验插件清单、zip 包、sha256 及索引一致性
-index.json               ACAgent 面板读取的插件仓库索引
+plugins/<name>/          官方插件源码（根目录包含 plugin.json）
+packages/                由 scripts/build.py 确定性打包生成的官方插件 .zip
+registry/external.json   第三方插件索引登记表（开发者通过 PR 提交收录）
+scripts/build.py         打包官方插件并合并 registry/external.json 生成 index.json
+scripts/validate.py      校验插件清单、zip 包、外部 URL、sha256 及索引一致性
+index.json               ACAgent 面板读取的最终插件仓库索引
 ```
 
 ## 本地构建与校验
@@ -48,15 +46,14 @@ index.json               ACAgent 面板读取的插件仓库索引
 仅需 Python 3（标准库，无额外依赖）：
 
 ```bash
-make build      # 打包 plugins/ 并重新生成 index.json
-make validate   # 校验清单、压缩包、sha256 与可复现性
+make build            # 打包官方插件并重新生成 index.json
+make validate         # 本地校验清单、压缩包、sha256 与索引一致性
+make validate-remote  # 额外下载并校验 registry/external.json 中的外部插件包
 ```
 
-所有压缩包均采用固定时间戳与有序文件列表进行确定性构建，任何人拉取源码后运行 `make build` 都应得到完全一致的 `sha256`。
+## 提交第三方插件收录
 
-## 提交插件
-
-欢迎通过 Pull Request 提交新插件或更新版本，详见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+请先在自己的 GitHub 仓库发布插件 `.zip` 包，再按 [CONTRIBUTING.md](CONTRIBUTING.md) 向 `registry/external.json` 提交 Pull Request。
 
 ## License
 
